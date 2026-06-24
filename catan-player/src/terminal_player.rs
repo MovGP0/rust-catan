@@ -1,15 +1,15 @@
+use crate::ansi::clear;
 use std::collections::VecDeque;
-use std::io::{stdout, Stdout, stdin, Write};
-use termion::clear;
+use std::io::{stdin, stdout, Stdout, Write};
 //use termion::screen::AlternateScreen;
 
-use catan::state::{State, PlayerId};
-use catan::game::{Action, Error, Phase, Notification};
+use catan::game::{Action, Error, Notification, Phase};
 use catan::player::CatanPlayer;
+use catan::state::{PlayerId, State};
 
-use crate::display::utils::grid_display;
-use crate::display::{PrettyGridDisplay, pretty_public_player_hand, pretty_private_player_hand};
 use super::action_parser::{parse_action, parse_help};
+use crate::display::utils::grid_display;
+use crate::display::{pretty_private_player_hand, pretty_public_player_hand, PrettyGridDisplay};
 
 pub struct TerminalPlayer {
     screen: Stdout,
@@ -30,14 +30,16 @@ impl TerminalPlayer {
     }
 
     pub fn write_state(&mut self, state: &State) {
-        grid_display(&PrettyGridDisplay::INSTANCE, &mut self.screen, state).expect("Failed to draw grid");
+        grid_display(&PrettyGridDisplay::INSTANCE, &mut self.screen, state)
+            .expect("Failed to draw grid");
         for i in 0..state.player_count() {
             let player = PlayerId::from(i);
             if player == self.player {
-                pretty_public_player_hand(&mut self.screen, player, state).expect("Failed to draw player hand");
+                pretty_public_player_hand(&mut self.screen, player, state)
+                    .expect("Failed to draw player hand");
             } else {
-                pretty_private_player_hand(&mut self.screen, player, state).expect("Failed to draw player hand");
-
+                pretty_private_player_hand(&mut self.screen, player, state)
+                    .expect("Failed to draw player hand");
             }
             writeln!(&mut self.screen).expect("Failed to return line");
         }
@@ -75,9 +77,16 @@ impl CatanPlayer for TerminalPlayer {
             // Displays previous error
             self.write_error();
             // Asks action
-            writeln!(self.screen, "Enter action among:{help}{clear}", help = parse_help(), clear = clear::AfterCursor).unwrap();
+            writeln!(
+                self.screen,
+                "Enter action among:{help}{clear}",
+                help = parse_help(),
+                clear = clear::AfterCursor
+            )
+            .unwrap();
             let mut raw_action = String::new();
-            stdin().read_line(&mut raw_action)
+            stdin()
+                .read_line(&mut raw_action)
                 .expect("Failed to read line");
             match parse_action(raw_action) {
                 // If wrong keyword passed, display error and try again

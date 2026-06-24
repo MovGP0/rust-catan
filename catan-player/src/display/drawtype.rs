@@ -1,9 +1,9 @@
+use crate::ansi::color;
+use crate::ansi::color::AnsiValue;
 use catan::state::PlayerId;
 use once_cell::sync::Lazy;
-use termion::color;
-use termion::color::AnsiValue;
 
-use catan::utils::{Hex, LandHex, Harbor, Resource};
+use catan::utils::{Harbor, Hex, LandHex, Resource};
 
 #[derive(Clone, PartialEq, Debug)]
 pub enum DrawType {
@@ -18,20 +18,16 @@ pub enum DrawType {
     Wool,
 }
 
-pub trait ToDrawType where Self: Sized {
+pub trait ToDrawType
+where
+    Self: Sized,
+{
     fn to_draw_type(&self) -> DrawType;
-
-    fn to_option_draw_type(optioned: Option<&Self>) -> DrawType {
-        match optioned {
-            Some(thing) => thing.to_draw_type(),
-            None => DrawType::Void,
-        }
-    }
 }
 
-static WHITE: Lazy<AnsiValue> = Lazy::new(|| AnsiValue::rgb(5,5,5));
-static GREY: Lazy<AnsiValue> = Lazy::new(|| AnsiValue::rgb(2,2,2));
-static BLACK: Lazy<AnsiValue> = Lazy::new(|| AnsiValue::rgb(0,0,0));
+static WHITE: Lazy<AnsiValue> = Lazy::new(|| AnsiValue::rgb(5, 5, 5));
+static GREY: Lazy<AnsiValue> = Lazy::new(|| AnsiValue::rgb(2, 2, 2));
+static BLACK: Lazy<AnsiValue> = Lazy::new(|| AnsiValue::rgb(0, 0, 0));
 
 impl DrawType {
     pub fn letter(&self) -> char {
@@ -64,22 +60,22 @@ impl DrawType {
 
     pub fn bg(&self) -> AnsiValue {
         match self {
-            DrawType::Void => AnsiValue::rgb(0,0,0),
-            DrawType::Water => AnsiValue::rgb(0,3,5),
-            DrawType::GenericHarbor => AnsiValue::rgb(4,4,4),
-            DrawType::Desert => AnsiValue::rgb(4,4,3),
-            DrawType::Brick => AnsiValue::rgb(4,2,1),
-            DrawType::Lumber => AnsiValue::rgb(0,2,1),
-            DrawType::Ore => AnsiValue::rgb(2,2,3),
-            DrawType::Grain => AnsiValue::rgb(4,4,2),
-            DrawType::Wool => AnsiValue::rgb(1,4,2),
+            DrawType::Void => AnsiValue::rgb(0, 0, 0),
+            DrawType::Water => AnsiValue::rgb(0, 3, 5),
+            DrawType::GenericHarbor => AnsiValue::rgb(4, 4, 4),
+            DrawType::Desert => AnsiValue::rgb(4, 4, 3),
+            DrawType::Brick => AnsiValue::rgb(4, 2, 1),
+            DrawType::Lumber => AnsiValue::rgb(0, 2, 1),
+            DrawType::Ore => AnsiValue::rgb(2, 2, 3),
+            DrawType::Grain => AnsiValue::rgb(4, 4, 2),
+            DrawType::Wool => AnsiValue::rgb(1, 4, 2),
         }
     }
 
     pub fn color(&self) -> String {
         match self {
             DrawType::Void => "".to_string(),
-            _ => format!("{}{}", color::Bg(self.bg()), color::Fg(self.fg()))
+            _ => format!("{}{}", color::Bg(self.bg()), color::Fg(self.fg())),
         }
     }
 }
@@ -90,7 +86,7 @@ impl ToDrawType for Hex {
             Hex::Water => DrawType::Water,
             Hex::Land(landhex) => landhex.to_draw_type(),
         }
-     }
+    }
 }
 
 impl ToDrawType for LandHex {
@@ -99,7 +95,7 @@ impl ToDrawType for LandHex {
             LandHex::Desert => DrawType::Desert,
             LandHex::Prod(resource, _) => resource.to_draw_type(),
         }
-     }
+    }
 }
 
 impl ToDrawType for Harbor {
@@ -109,7 +105,7 @@ impl ToDrawType for Harbor {
             Harbor::Generic => DrawType::GenericHarbor,
             Harbor::Special(resource) => resource.to_draw_type(),
         }
-     }
+    }
 }
 
 impl ToDrawType for Resource {
@@ -121,7 +117,7 @@ impl ToDrawType for Resource {
             Resource::Grain => DrawType::Grain,
             Resource::Wool => DrawType::Wool,
         }
-     }
+    }
 }
 
 pub fn player_bg_color(player: PlayerId) -> AnsiValue {
@@ -145,5 +141,9 @@ pub fn player_letter(player: PlayerId) -> char {
 }
 
 pub fn player_color(player: PlayerId) -> String {
-    format!("{}{}", color::Bg(player_bg_color(player)), color::Fg(*BLACK))
+    format!(
+        "{}{}",
+        color::Bg(player_bg_color(player)),
+        color::Fg(*BLACK)
+    )
 }

@@ -1,6 +1,7 @@
+mod action_parser;
+mod ansi;
 pub mod display;
 mod terminal_player;
-mod action_parser;
 
 pub use action_parser::parse_action;
 

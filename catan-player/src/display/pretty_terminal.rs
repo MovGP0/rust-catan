@@ -1,54 +1,37 @@
-use std::io::{Write, Error};
+use crate::ansi::{color, cursor, style};
 use once_cell::sync::Lazy;
-use termion::{cursor, style, color};
+use std::io::{Error, Write};
 
-use catan::state::{State, PlayerId, PlayerHand};
-use catan::utils::{Resource, Hex, DevelopmentCard};
 use catan::board::Coord;
+use catan::state::{PlayerHand, PlayerId, State};
+use catan::utils::{DevelopmentCard, Hex, Resource};
 
-use super::drawtype::{ToDrawType, DrawType, player_color, player_letter};
+use super::drawtype::{player_color, player_letter, DrawType, ToDrawType};
 use super::utils::{GridDisplayable, Pattern};
 
-static HEX_PATTERN: Lazy<Pattern> = Lazy::new(|| Pattern::new(vec![
-       "@@@@@@@",
-    "@@@       @@@",
-    "@           @",
-    "@@@       @@@",
-       "@@@@@@@",
-]));
+static HEX_PATTERN: Lazy<Pattern> = Lazy::new(|| {
+    Pattern::new(vec![
+        "@@@@@@@",
+        "@@@       @@@",
+        "@           @",
+        "@@@       @@@",
+        "@@@@@@@",
+    ])
+});
 
-static INTERSECTION_OUTER_PATTERN: Lazy<Pattern> = Lazy::new(|| Pattern::new(vec![
-    "@   @",
-    "@   @",
-]));
+static INTERSECTION_OUTER_PATTERN: Lazy<Pattern> =
+    Lazy::new(|| Pattern::new(vec!["@   @", "@   @"]));
 
-static INTERSECTION_CITY_PATTERN: Lazy<Pattern> = Lazy::new(|| Pattern::new(vec![
-    "@@@",
-    "@@@",
-]));
+static INTERSECTION_CITY_PATTERN: Lazy<Pattern> = Lazy::new(|| Pattern::new(vec!["@@@", "@@@"]));
 
-static INTERSECTION_SETTLEMENT_PATTERN: Lazy<Pattern> = Lazy::new(|| Pattern::new(vec![
-     "@",
-    " @ ",
-]));
+static INTERSECTION_SETTLEMENT_PATTERN: Lazy<Pattern> =
+    Lazy::new(|| Pattern::new(vec!["@", " @ "]));
 
-static ROAD_I_PATTERN: Lazy<Pattern> = Lazy::new(|| Pattern::new(vec![
-    " ",
-    "@",
-    " ",
-]));
+static ROAD_I_PATTERN: Lazy<Pattern> = Lazy::new(|| Pattern::new(vec![" ", "@", " "]));
 
-static ROAD_S_PATTERN: Lazy<Pattern> = Lazy::new(|| Pattern::new(vec![
-    " %%",
-     "@",
-    "%% ",
-]));
+static ROAD_S_PATTERN: Lazy<Pattern> = Lazy::new(|| Pattern::new(vec![" %%", "@", "%% "]));
 
-static ROAD_Z_PATTERN: Lazy<Pattern> = Lazy::new(|| Pattern::new(vec![
-    "%% ",
-     "@",
-    " %%"
-]));
+static ROAD_Z_PATTERN: Lazy<Pattern> = Lazy::new(|| Pattern::new(vec!["%% ", "@", " %%"]));
 
 pub(crate) struct PrettyGridDisplay;
 impl PrettyGridDisplay {
@@ -56,7 +39,14 @@ impl PrettyGridDisplay {
 }
 
 impl GridDisplayable for PrettyGridDisplay {
-    fn display_hex(&self, x: u16, y: u16, f: &mut dyn Write, coord: Coord, state: &State) ->  Result<(), Error>{
+    fn display_hex(
+        &self,
+        x: u16,
+        y: u16,
+        f: &mut dyn Write,
+        coord: Coord,
+        state: &State,
+    ) -> Result<(), Error> {
         let hex = state.get_static_hex(coord).unwrap_or(Hex::Water);
 
         let value = hex.get_num();
@@ -69,12 +59,28 @@ impl GridDisplayable for PrettyGridDisplay {
         HEX_PATTERN.display(x, y, f, &letter)?;
 
         if value.is_some() {
-            write!(f, "{}{}{:>2}{}", cursor::Goto(x - 1, y), style::Bold, value.unwrap(), style::Reset)?;
+            write!(
+                f,
+                "{}{}{:>2}{}",
+                cursor::Goto(x - 1, y),
+                style::Bold,
+                value.unwrap(),
+                style::Reset
+            )?;
         }
         Ok(())
     }
 
-    fn display_path(&self, x: u16, y: u16,  f: &mut dyn Write, coord: Coord, is_i: bool, is_s: bool, state: &State) ->  Result<(), Error> {
+    fn display_path(
+        &self,
+        x: u16,
+        y: u16,
+        f: &mut dyn Write,
+        coord: Coord,
+        is_i: bool,
+        is_s: bool,
+        state: &State,
+    ) -> Result<(), Error> {
         let y = if is_i { y } else { y };
 
         if let Ok(Some(player)) = state.get_dynamic_path(coord) {
@@ -88,13 +94,21 @@ impl GridDisplayable for PrettyGridDisplay {
                 } else {
                     &ROAD_Z_PATTERN
                 }
-            }.display(x, y, f, &player_letter(player))?;
+            }
+            .display(x, y, f, &player_letter(player))?;
         }
         Ok(())
     }
 
-
-    fn display_intersection(&self, x: u16, y: u16, f: &mut dyn Write, coord: Coord, is_a: bool, state: &State) ->  Result<(), Error> {
+    fn display_intersection(
+        &self,
+        x: u16,
+        y: u16,
+        f: &mut dyn Write,
+        coord: Coord,
+        is_a: bool,
+        state: &State,
+    ) -> Result<(), Error> {
         let y = if is_a { y } else { y + 1 };
 
         if let Some(harbor) = state.get_static_harbor(coord).ok() {
@@ -116,7 +130,8 @@ impl GridDisplayable for PrettyGridDisplay {
                 &INTERSECTION_CITY_PATTERN
             } else {
                 &INTERSECTION_SETTLEMENT_PATTERN
-            }.display(x, y, f, &player_letter(player))?;
+            }
+            .display(x, y, f, &player_letter(player))?;
         }
         Ok(())
     }
@@ -149,15 +164,27 @@ fn lr_la(player: PlayerId, state: &State) -> String {
     format!("{} {}", lr, la)
 }
 
-pub fn pretty_public_player_hand(f: &mut dyn Write, player: PlayerId, state: &State) ->  Result<(), Error> {
+pub fn pretty_public_player_hand(
+    f: &mut dyn Write,
+    player: PlayerId,
+    state: &State,
+) -> Result<(), Error> {
     let hand: &PlayerHand = state.get_player_hand(player);
     let player_color = player_color(player);
     write!(f, "{}{}", player_color, FULL_LINE)?;
-    write!(f, "{}{} [{:>2}]", cursor::Left(10), lr_la(player, state), state.get_player_total_vp(player))?;
+    write!(
+        f,
+        "{}{} [{:>2}]",
+        cursor::Left(10),
+        lr_la(player, state),
+        state.get_player_total_vp(player)
+    )?;
     write!(f, "{}{} ", cursor::Down(1), cursor::Left(WIDTH))?;
     for resource in Resource::ALL.iter() {
         let resource_draw_type = resource.to_draw_type();
-        write!(f, "{resource_color}{resource_letter}{resource_amount:>2}{player_color} ",
+        write!(
+            f,
+            "{resource_color}{resource_letter}{resource_amount:>2}{player_color} ",
             resource_color = resource_draw_type.color(),
             resource_letter = resource_draw_type.letter(),
             resource_amount = hand.resources[*resource],
@@ -167,13 +194,17 @@ pub fn pretty_public_player_hand(f: &mut dyn Write, player: PlayerId, state: &St
     write!(f, " ")?;
     let dvp_color = DrawType::GenericHarbor.color();
     for development_card in DevelopmentCard::ALL.iter() {
-        write!(f, "{dvp_color}{dvp_amount:>1}{player_color} ",
+        write!(
+            f,
+            "{dvp_color}{dvp_amount:>1}{player_color} ",
             dvp_color = dvp_color,
             dvp_amount = hand.development_cards[*development_card],
             player_color = player_color,
         )?;
     }
-    write!(f, "{}{}{}{}{}",
+    write!(
+        f,
+        "{}{}{}{}{}",
         cursor::Down(1),
         cursor::Left(WIDTH),
         FULL_LINE,
@@ -183,24 +214,41 @@ pub fn pretty_public_player_hand(f: &mut dyn Write, player: PlayerId, state: &St
     Ok(())
 }
 
-pub fn pretty_private_player_hand(f: &mut dyn Write, player: PlayerId, state: &State) ->  Result<(), Error> {
+pub fn pretty_private_player_hand(
+    f: &mut dyn Write,
+    player: PlayerId,
+    state: &State,
+) -> Result<(), Error> {
     let hand: &PlayerHand = state.get_player_hand(player);
     let player_color = player_color(player);
     write!(f, "{}{}", player_color, FULL_LINE)?;
-    write!(f, "{}{} [{:>2}]", cursor::Left(10), lr_la(player, state), state.get_player_total_vp(player))?;
+    write!(
+        f,
+        "{}{} [{:>2}]",
+        cursor::Left(10),
+        lr_la(player, state),
+        state.get_player_total_vp(player)
+    )?;
     write!(f, "{}{} ", cursor::Down(1), cursor::Left(WIDTH))?;
     let generic_color = DrawType::GenericHarbor.color();
-    write!(f, "         {generic_color}{resource_amount:>2}{player_color}         ",
+    write!(
+        f,
+        "         {generic_color}{resource_amount:>2}{player_color}         ",
         resource_amount = hand.resources.total(),
         generic_color = generic_color,
-        player_color = player_color)?;
+        player_color = player_color
+    )?;
     write!(f, " ")?;
-    write!(f, "    {generic_color}{dvp_amount:>2}{player_color}    ",
+    write!(
+        f,
+        "    {generic_color}{dvp_amount:>2}{player_color}    ",
         dvp_amount = hand.development_cards.total(),
         generic_color = generic_color,
         player_color = player_color,
     )?;
-    write!(f, "{}{}{}{}{}",
+    write!(
+        f,
+        "{}{}{}{}{}",
         cursor::Down(1),
         cursor::Left(WIDTH),
         FULL_LINE,
